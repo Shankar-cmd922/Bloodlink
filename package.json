@@ -1,0 +1,26 @@
+{
+  "name": "bloodlink",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BloodLink – deployed on Vercel (static client + serverless API)",
+  "engines": { "node": "22.x" },
+  "scripts": {
+    "build": "npm --prefix client install && npm --prefix client run build",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev"
+  },
+  "dependencies": {
+    "@vercel/functions": "^2.0.0",
+    "bcryptjs": "^3.0.3",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-validator": "^7.3.2",
+    "helmet": "^9.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "mongoose": "^9.13.3",
+    "morgan": "^1.12.1",
+    "nodemailer": "^6.9.16",
+    "socket.io": "^4.8.4"
+  }
+}

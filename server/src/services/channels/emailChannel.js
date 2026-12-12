@@ -64,11 +64,15 @@ const verifyConnection = async () => {
   }
 };
 
+const appUrl = () =>
+  (process.env.CLIENT_URL || '').split(',')[0].trim() ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:5173');
+
 const escapeHtml = (s = '') =>
   String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 const buildHtml = ({ name, message, code }) => {
-  const url = process.env.CLIENT_URL || 'http://localhost:5173';
+  const url = appUrl();
   const codeBlock = code
     ? `<div style="margin:20px 0;padding:14px 20px;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;text-align:center">
         <div style="font-size:12px;text-transform:uppercase;letter-spacing:0.08em;color:#991b1b;margin-bottom:6px">Verification Code</div>
@@ -109,7 +113,7 @@ const sendEmail = async ({ to, name, subject, message, code }) => {
       from,
       to: recipient,
       subject,
-      text: `Hello ${name || 'there'},\n\n${message}\n\nOpen BloodLink: ${process.env.CLIENT_URL || 'http://localhost:5173'}`,
+      text: `Hello ${name || 'there'},\n\n${message}\n\nOpen BloodLink: ${appUrl()}`,
       html: buildHtml({ name, message, code }),
     });
     return { channel: 'email', status: 'sent', detail: info.messageId };

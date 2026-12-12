@@ -81,8 +81,15 @@ const createNotification = async ({ userId, requestId = null, message, type = 's
     });
   }
 
-  // 2) Email + SMS (fire-and-forget so the API response is not delayed)
-  deliverExternal(notification);
+  // 2) Email + SMS. On Vercel the function is frozen once the response is sent,
+  // so hand the work to waitUntil() so it can finish in the background.
+  const job = deliverExternal(notification);
+  try {
+    const { waitUntil } = require('@vercel/functions');
+    waitUntil(job);
+  } catch {
+    // Not on Vercel / package missing: plain fire-and-forget (local dev)
+  }
 
   return notification;
 };

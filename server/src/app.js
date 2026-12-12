@@ -16,9 +16,14 @@ const app = express();
 
 // Security & parsing middleware
 app.use(helmet());
+const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
+  .split(',')
+  .map((o) => o.trim().replace(/\/$/, ''))
+  .filter(Boolean);
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    // Same-origin requests (Vercel) carry no CORS need; allow listed origins for local dev
+    origin: (origin, cb) => cb(null, !origin || allowedOrigins.includes(origin)),
     credentials: true,
   })
 );

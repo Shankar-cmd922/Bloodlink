@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
 import { useAuth } from './AuthContext';
 import {
@@ -16,6 +16,7 @@ export const SocketProvider = ({ children }) => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [liveToast, setLiveToast] = useState(null);
   const [lastRequestEvent, setLastRequestEvent] = useState(null);
+  const seenIds = useRef(null);
 
   const refreshNotifications = useCallback(async () => {
     if (!isAuthenticated) {
@@ -45,7 +46,43 @@ export const SocketProvider = ({ children }) => {
       return undefined;
     }
 
-    const socketUrl = import.meta.env.VITE_SOCKET_URL || 'http://localhost:5000';
+    const socketUrl = import.meta.env.VITE_SOCKET_URL;
+
+    // Vercel (serverless) has no WebSocket server, so when VITE_SOCKET_URL is not set
+    // fall back to polling the notifications API every 15 seconds.
+    if (!socketUrl) {
+      seenIds.current = null;
+      const poll = async () => {
+        if (document.hidden) return;
+        try {
+          const data = await fetchNotifications();
+          const list = data.notifications || [];
+          setNotifications(list);
+          setUnreadCount(data.unreadCount || 0);
+
+          if (seenIds.current === null) {
+            seenIds.current = new Set(list.map((n) => n._id));
+            return;
+          }
+          const fresh = list.filter((n) => !seenIds.current.has(n._id));
+          if (fresh.length) {
+            fresh.forEach((n) => seenIds.current.add(n._id));
+            const latest = fresh[0];
+            setLiveToast(latest);
+            setTimeout(() => {
+              setLiveToast((current) => (current?._id === latest._id ? null : current));
+            }, 6000);
+            setLastRequestEvent({ requestId: latest.requestId, receivedAt: Date.now() });
+          }
+        } catch {
+          // ignore transient polling errors
+        }
+      };
+      const timer = setInterval(poll, 15000);
+      poll();
+      return () => clearInterval(timer);
+    }
+
     const newSocket = io(socketUrl, {
       auth: { token },
       transports: ['websocket', 'polling'],
